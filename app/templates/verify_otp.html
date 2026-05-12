@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h4>Verify OTP</h4>
+            <p class="text-muted small">Check your email (or terminal) for the code.</p>
+            <form method="POST">
+                <input type="text" name="otp" class="form-control mb-3" placeholder="Enter 6-digit OTP" required>
+                <button type="submit" class="btn btn-warning w-100">Verify</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

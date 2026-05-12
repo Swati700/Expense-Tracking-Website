@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            /* LIGHT PURPLE BACKGROUND WITH WHITE DOTS */
+            background-color: #ebd5ff; 
+            background-image: radial-gradient(#ffffff 2.5px, transparent 2.5px);
+            background-size: 25px 25px;
+            
+            font-family: 'Inter', sans-serif;
+            color: #2e1065; /* Deep purple text */
+            min-height: 100vh;
+        }
+        
+        /* Clean White Cards */
+        .card { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5); 
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(107, 33, 168, 0.1); /* Soft purple shadow */
+        }
+
+        /* Light Inputs */
+        .form-control, .form-select { 
+            background-color: #f8f5ff; 
+            border: 1px solid #d8b4fe; 
+            color: #2e1065; 
+            border-radius: 8px;
+            padding: 12px;
+            font-weight: 600;
+        }
+        .form-control:focus, .form-select:focus { 
+            background-color: #ffffff; 
+            color: #3b0764; 
+            border-color: #9333ea; 
+            box-shadow: 0 0 0 0.25rem rgba(147, 51, 234, 0.25);
+        }
+
+        /* Deep Purple Buttons */
+        .btn-primary {
+            background: #9333ea;
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: #7e22ce;
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(147, 51, 234, 0.3);
+        }
+
+        /* Readability Fixes for Light Theme */
+        .text-muted { color: #6b7280 !important; } 
+        label { color: #4c1d95 !important; font-weight: 600; }
+        ::placeholder { color: #a78bfa !important; } 
+    </style>
+</head>
+<body>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} shadow-sm rounded-3" style="background: #ffffff; color: #9333ea; border: 1px solid #d8b4fe; border-left: 5px solid #9333ea;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </div>
+
+</body>
+</html>

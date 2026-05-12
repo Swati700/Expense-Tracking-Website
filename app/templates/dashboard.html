@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+    .dashboard-container {
+        display: flex;
+        min-height: 85vh;
+        border-radius: 20px;
+        overflow: visible;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        background: rgba(255, 255, 255, 0.6); /* Translucent to let dots peek through slightly */
+        box-shadow: 0 20px 40px rgba(107, 33, 168, 0.15);
+    }
+
+    /* PURE WHITE SIDEBAR */
+    .sidebar {
+        width: 250px;
+        background: #ffffff;
+        padding: 30px 20px;
+        border-right: 1px solid #f3e8ff;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 2px 0 15px rgba(0,0,0,0.03);
+    }
+
+    .sidebar h4 { color: #3b0764; font-weight: 800; margin-bottom: 40px; letter-spacing: 1px; }
+
+    .nav-btn {
+        background: transparent;
+        border: none;
+        color: #6b7280;
+        padding: 12px 15px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+        text-align: left;
+        font-weight: 600;
+        transition: 0.3s;
+    }
+    .nav-btn:hover { color: #9333ea; background: #faf5ff; transform: translateX(5px); }
+    .nav-btn.active { background: #f3e8ff; color: #9333ea; border-left: 4px solid #9333ea; }
+
+    .logout-btn {
+        margin-top: auto;
+        background: #fff1f2;
+        color: #e11d48;
+        text-align: center;
+        padding: 10px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: bold;
+        border: 1px solid #ffe4e6;
+        transition: 0.3s;
+    }
+    .logout-btn:hover { background: #e11d48; color: white; }
+
+    .main-content { flex: 1; padding: 30px; overflow-y: auto; }
+    .content-section { display: none; }
+    .content-section.active { display: block; animation: fadeIn 0.4s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .stat-card { background: #ffffff; border-radius: 16px; padding: 25px; border: 1px solid #f3e8ff; height: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+    .text-purple { color: #9333ea !important; }
+    .text-dark-purple { color: #3b0764 !important; }
+
+    /* LIGHT TABLE STYLES */
+    .table-container { background: #ffffff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid #f3e8ff; }
+    .table { color: #1f2937; margin-bottom: 0; }
+    .table thead th { 
+        background-color: #faf5ff; 
+        color: #6b21a8; 
+        border-bottom: 2px solid #e9d5ff; 
+        text-transform: uppercase; 
+        font-size: 0.85rem; 
+        letter-spacing: 1px;
+    }
+    .table tbody tr { border-bottom: 1px solid #f3e8ff; transition: 0.2s; }
+    .table tbody tr:hover { background-color: #faf5ff; }
+
+    /* LIGHT CALCULATOR STYLES */
+    .calculator-widget { background: #ffffff; padding: 20px; border-radius: 12px; border: 1px solid #f3e8ff; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+    .calc-screen { background: #f8f5ff; color: #3b0764; font-size: 2rem; text-align: right; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #e9d5ff; font-family: monospace; }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .calc-btn { background: #ffffff; border: 1px solid #e9d5ff; color: #4c1d95; padding: 15px 0; font-size: 1.2rem; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    .calc-btn:hover { background: #f3e8ff; }
+    .calc-btn.op { color: #e11d48; background: #fff1f2; border-color: #ffe4e6; }
+    .calc-btn.equal { background: #9333ea; border-color: #9333ea; color: #ffffff; grid-column: span 2; }
+    .calc-btn.equal:hover { background: #7e22ce; }
+    
+    .use-amount-btn { margin-top: 15px; background: #d8b4fe; color: #3b0764; font-weight: bold; width: 100%; padding: 10px; border: none; border-radius: 8px; transition: 0.3s; }
+    .use-amount-btn:hover { background: #c084fc; color: white; }
+</style>
+
+<div class="dashboard-container">
+    <div class="sidebar">
+        <h4><i class="fa-solid fa-bolt text-purple"></i> Tracker</h4>
+        <button class="nav-btn active" onclick="showSection('analysis')"><i class="fa-solid fa-chart-line"></i> Analytics</button>
+        <button class="nav-btn" onclick="showSection('add')"><i class="fa-solid fa-square-plus"></i> Add Expense</button>
+        <button class="nav-btn" onclick="showSection('transactions')"><i class="fa-solid fa-server"></i> Database</button>
+        <button class="nav-btn" onclick="showSection('filter')"><i class="fa-solid fa-layer-group"></i> Filter Data</button>
+        <button class="nav-btn" onclick="showSection('reports')"><i class="fa-solid fa-file-csv"></i> Data Export</button>
+        <a href="/logout" class="logout-btn"><i class="fa-solid fa-power-off"></i> Logout</a>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="analysis" class="content-section active">
+            <h3 class="text-dark-purple mb-4 fw-bold">Live Analytics</h3>
+            <div class="row g-4"> 
+                <div class="col-md-5">
+                    <div class="stat-card text-center d-flex flex-column justify-content-center">
+                        <h5 class="text-muted fw-semibold">Net Expenditure</h5>
+                        <h1 class="text-purple display-4 fw-bold mt-2">₹{{ "%.2f"|format(total) }}</h1>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="stat-card">
+                        <h5 class="text-dark-purple mb-3 fw-bold">Distribution</h5>
+                        <div style="height: 250px;"><canvas id="expenseChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="add" class="content-section">
+            <h3 class="text-dark-purple mb-4 fw-bold">Transaction Entry</h3>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="stat-card">
+                        <form action="/add" method="POST">
+                            <div class="mb-3">
+                                <label>Description</label>
+                                <input type="text" name="title" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label>Amount (₹)</label>
+                                <input type="number" step="0.01" name="amount" id="expenseAmountInput" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label>Date</label>
+                                <input type="date" name="date" class="form-control" required>
+                            </div>
+                            <div class="mb-4">
+                                <label>Category</label>
+                                <select name="category" id="categorySelect" class="form-select" onchange="toggleCustomCategory('categorySelect', 'customCategoryContainer', 'customCategoryInput')">
+                                    <option value="Food">Food</option>
+                                    <option value="Utilities">Utilities</option>
+                                    <option value="Transport">Transport</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="mb-4" id="customCategoryContainer" style="display: none;">
+                                <label class="text-purple"><i class="fa-solid fa-pen"></i> Specify Category</label>
+                                <input type="text" name="custom_category" id="customCategoryInput" class="form-control">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 py-2">Submit Expense</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="stat-card">
+                        <h6 class="text-purple fw-bold mb-3"><i class="fa-solid fa-calculator"></i> Quick Calculator</h6>
+                        <div class="calculator-widget">
+                            <div class="calc-screen" id="calcScreen">0</div>
+                            <div class="calc-grid">
+                                <button class="calc-btn op" onclick="calcInput('C')">C</button>
+                                <button class="calc-btn op" onclick="calcInput('(')">(</button>
+                                <button class="calc-btn op" onclick="calcInput(')')">)</button>
+                                <button class="calc-btn op" onclick="calcInput('/')">÷</button>
+                                <button class="calc-btn" onclick="calcInput('7')">7</button>
+                                <button class="calc-btn" onclick="calcInput('8')">8</button>
+                                <button class="calc-btn" onclick="calcInput('9')">9</button>
+                                <button class="calc-btn op" onclick="calcInput('*')">×</button>
+                                <button class="calc-btn" onclick="calcInput('4')">4</button>
+                                <button class="calc-btn" onclick="calcInput('5')">5</button>
+                                <button class="calc-btn" onclick="calcInput('6')">6</button>
+                                <button class="calc-btn op" onclick="calcInput('-')">-</button>
+                                <button class="calc-btn" onclick="calcInput('1')">1</button>
+                                <button class="calc-btn" onclick="calcInput('2')">2</button>
+                                <button class="calc-btn" onclick="calcInput('3')">3</button>
+                                <button class="calc-btn op" onclick="calcInput('+')">+</button>
+                                <button class="calc-btn" onclick="calcInput('0')">0</button>
+                                <button class="calc-btn" onclick="calcInput('.')">.</button>
+                                <button class="calc-btn equal" onclick="calcEval()">=</button>
+                            </div>
+                            <button class="use-amount-btn" onclick="copyToForm()">Use Amount in Form</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="transactions" class="content-section">
+            <h3 class="text-dark-purple mb-4 fw-bold">Database Records</h3>
+            <div class="table-container p-0 overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th class="p-3">Date</th>
+                                <th class="p-3">Description</th>
+                                <th class="p-3">Category</th>
+                                <th class="p-3">Value</th>
+                                <th class="p-3 text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in expenses %}
+                            <tr>
+                                <td class="p-3 text-muted">{{ expense.date_posted }}</td>
+                                <td class="p-3 fw-bold text-dark-purple">{{ expense.title }}</td>
+                                <td class="p-3"><span class="badge" style="background:#f3e8ff; color:#7e22ce; border: 1px solid #d8b4fe;">{{ expense.category }}</span></td>
+                                <td class="p-3 text-purple fw-bold">₹{{ "%.2f"|format(expense.amount) }}</td>
+                                <td class="p-3 text-end">
+                                    <button class="btn btn-sm btn-outline-primary px-3 me-2" data-bs-toggle="modal" data-bs-target="#editModal{{ expense.id }}">Edit</button>
+                                    <a href="/delete/{{ expense.id }}" class="btn btn-sm btn-outline-danger px-3">Drop</a>
+                                </td>
+                            </tr>
+
+                            <div class="modal fade" id="editModal{{ expense.id }}" tabindex="-1" aria-hidden="true">
+                              <div class="modal-dialog">
+                                <div class="modal-content" style="background: #ffffff; border: 2px solid #9333ea; border-radius: 16px;">
+                                  <div class="modal-header border-0 pb-0">
+                                    <h5 class="modal-title text-purple fw-bold"><i class="fa-solid fa-pen-to-square"></i> Edit Transaction</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                  </div>
+                                    <form action="{{ url_for('main.edit_expense', id=expense.id) }}" method="POST">
+                                      <div class="modal-body">
+                                          <div class="mb-3">
+                                              <label>Description</label>
+                                              <input type="text" name="title" class="form-control" value="{{ expense.title }}" required>
+                                          </div>
+                                          <div class="mb-3">
+                                              <label>Amount (₹)</label>
+                                              <input type="number" step="0.01" name="amount" class="form-control" value="{{ expense.amount }}" required>
+                                          </div>
+                                          <div class="mb-3">
+                                              <label>Date</label>
+                                              <input type="date" name="date" class="form-control" value="{{ expense.date_posted }}" required>
+                                          </div>
+                                          <div class="mb-3">
+                                              <label>Category</label>
+                                              <select name="category" id="editCategorySelect{{ expense.id }}" class="form-select" onchange="toggleCustomCategory('editCategorySelect{{ expense.id }}', 'editCustomContainer{{ expense.id }}', 'editCustomInput{{ expense.id }}')">
+                                                  <option value="{{ expense.category }}" selected>Current: {{ expense.category }}</option>
+                                                  <option value="Food">Food</option>
+                                                  <option value="Utilities">Utilities</option>
+                                                  <option value="Transport">Transport</option>
+                                                  <option value="Entertainment">Entertainment</option>
+                                                  <option value="Other">Other (Type custom)</option>
+                                              </select>
+                                          </div>
+                                          <div class="mb-4" id="editCustomContainer{{ expense.id }}" style="display: none;">
+                                              <label class="text-purple">Specify Category</label>
+                                              <input type="text" name="custom_category" id="editCustomInput{{ expense.id }}" class="form-control">
+                                          </div>
+                                      </div>
+                                      <div class="modal-footer border-0 pt-0">
+                                        <button type="submit" class="btn btn-primary w-100">Save Changes</button>
+                                      </div>
+                                  </form>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            {% else %}
+                            <tr><td colspan="5" class="text-center text-muted py-5">Empty Database</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="filter" class="content-section">
+            <h3 class="text-dark-purple mb-4 fw-bold">Data Filtering</h3>
+            <div class="stat-card mb-4">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-4">
+                        <label>Start Date</label>
+                        <input type="date" name="start_date" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label>End Date</label>
+                        <input type="date" name="end_date" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label>Category</label>
+                        <select name="category" class="form-select">
+                            <option value="All">All Categories</option>
+                            <option value="Food">Food</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Entertainment">Entertainment</option>
+                        </select>
+                    </div>
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-primary px-5">Search</button>
+                        <a href="/" class="btn btn-outline-secondary px-4">Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="reports" class="content-section">
+            <h3 class="text-dark-purple mb-4 fw-bold">Export Data</h3>
+            <div class="stat-card text-center py-5">
+                <i class="fa-solid fa-file-excel fa-4x text-purple mb-4"></i>
+                <h4 class="text-dark-purple fw-bold">Download Database</h4>
+                <p class="text-muted mb-4">Export your data to a CSV file for Microsoft Excel.</p>
+                <a href="/export" class="btn btn-primary btn-lg"><i class="fa-solid fa-download"></i> Download CSV</a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function showSection(sectionId) {
+        document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(btn => { if(btn.getAttribute('onclick').includes(sectionId)) btn.classList.add('active'); });
+        localStorage.setItem('activeTab', sectionId);
+    }
+
+    function toggleCustomCategory(selectId, containerId, inputId) {
+        const selectBox = document.getElementById(selectId);
+        const customContainer = document.getElementById(containerId);
+        const customInput = document.getElementById(inputId);
+        if (selectBox.value === 'Other') {
+            customContainer.style.display = 'block'; 
+            customInput.setAttribute('required', 'true');
+        } else {
+            customContainer.style.display = 'none'; 
+            customInput.removeAttribute('required');
+        }
+    }
+
+    let screen = document.getElementById('calcScreen');
+    let currentCalc = '0';
+    function calcInput(val) {
+        if (val === 'C') currentCalc = '0';
+        else if (currentCalc === '0' || currentCalc === 'Error') currentCalc = val;
+        else currentCalc += val;
+        screen.innerText = currentCalc;
+    }
+    function calcEval() {
+        try {
+            currentCalc = Math.round((parseFloat(eval(currentCalc)) + Number.EPSILON) * 100) / 100;
+            screen.innerText = currentCalc;
+        } catch { currentCalc = 'Error'; screen.innerText = currentCalc; }
+    }
+    function copyToForm() {
+        if(currentCalc !== 'Error' && currentCalc !== '0' && !isNaN(currentCalc)) {
+            document.getElementById('expenseAmountInput').value = currentCalc;
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        showSection(localStorage.getItem('activeTab') || 'analysis');
+        const chartDataStr = '{{ chart_data | safe }}';
+        if (!chartDataStr || chartDataStr === '{}') return;
+        const rawData = JSON.parse(chartDataStr);
+        new Chart(document.getElementById('expenseChart').getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(rawData),
+                datasets: [{ 
+                    data: Object.values(rawData), 
+                    backgroundColor: ['#9333ea', '#c084fc', '#f472b6', '#38bdf8', '#fbbf24', '#e879f9'], 
+                    borderColor: '#ffffff', 
+                    borderWidth: 3 
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#4c1d95', font: {family: 'Inter', weight: 'bold'} } } }, cutout: '75%' }
+        });
+    });
+</script>
+{% endblock %}
